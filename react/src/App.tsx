@@ -5,7 +5,7 @@ import { EnderecoCard } from './components/EnderecoCard'
 import { EnderecoForm } from './components/EnderecoForm'
 import { Carregando, Feedback } from './components/Feedback'
 import { Historico } from './components/Historico'
-import type { Endereco } from './lib/cep'
+import { formatCep, type Endereco } from './lib/cep'
 import { useHistorico } from './lib/historico'
 
 type Modo = 'cep' | 'endereco'
@@ -16,6 +16,7 @@ export default function App() {
   const [status, setStatus] = useState<Status>('idle')
   const [endereco, setEndereco] = useState<Endereco | null>(null)
   const [resultados, setResultados] = useState<Endereco[]>([])
+  const [cep, setCep] = useState('')
   const historico = useHistorico()
 
   function trocarModo(novo: Modo) {
@@ -23,11 +24,13 @@ export default function App() {
     setStatus('idle')
   }
 
-  async function handleBuscarCep(cep: string) {
+  async function handleBuscarCep(valor: string) {
+    const mascarado = formatCep(valor)
+    setCep(mascarado)
     setModo('cep')
     setStatus('loading')
     try {
-      const encontrado = await buscarPorCep(cep)
+      const encontrado = await buscarPorCep(mascarado)
       setEndereco(encontrado)
       if (encontrado) {
         historico.adicionar(encontrado)
@@ -81,7 +84,7 @@ export default function App() {
               {aba('endereco', 'Buscar por endereço')}
             </div>
             {modo === 'cep' ? (
-              <CepForm loading={status === 'loading'} onBuscar={handleBuscarCep} />
+              <CepForm loading={status === 'loading'} cep={cep} onCepChange={setCep} onBuscar={handleBuscarCep} />
             ) : (
               <EnderecoForm loading={status === 'loading'} onBuscar={handleBuscarEndereco} />
             )}

@@ -59,6 +59,33 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Buscar novamente o CEP 01001-000' })).toBeInTheDocument()
   })
 
+
+  it('preenche o campo do CEP ao clicar em um item do histórico', async () => {
+    const outro: Endereco = { ...se, cep: '01310-100', logradouro: 'Avenida Paulista' }
+    buscarPorCep.mockResolvedValueOnce(se).mockResolvedValueOnce(outro).mockResolvedValueOnce(se)
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.type(screen.getByLabelText('CEP'), '01001000')
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+    await screen.findByRole('article', { name: 'Endereço do CEP 01001-000' })
+
+    await user.clear(screen.getByLabelText('CEP'))
+    await user.type(screen.getByLabelText('CEP'), '01310100')
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+    await screen.findByRole('article', { name: 'Endereço do CEP 01310-100' })
+    expect(screen.getByLabelText('CEP')).toHaveValue('01310-100')
+
+    await user.click(screen.getByRole('tab', { name: 'Buscar por endereço' }))
+    expect(screen.queryByLabelText('CEP')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Buscar novamente o CEP 01001-000' }))
+
+    expect(await screen.findByRole('article', { name: 'Endereço do CEP 01001-000' })).toBeInTheDocument()
+    expect(screen.getByLabelText('CEP')).toHaveValue('01001-000')
+    expect(buscarPorCep).toHaveBeenLastCalledWith('01001-000')
+  })
+
   it('avisa quando o CEP não existe', async () => {
     buscarPorCep.mockResolvedValue(null)
     render(<App />)
